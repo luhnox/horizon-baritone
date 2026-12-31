@@ -235,7 +235,7 @@ pub fn pack(source: &dyn PackSource, now_ms: i64) -> CachedChunk {
     let min_y = source.min_y();
     let mut data = vec![0u8; size_in_bytes(size(height))];
     let mut special: HashMap<String, Vec<[i32; 3]>> = HashMap::new();
-    let mut set = |data: &mut Vec<u8>, index: usize, on: bool| {
+    let set = |data: &mut Vec<u8>, index: usize, on: bool| {
         if on {
             data[index >> 3] |= 1 << (index & 7);
         }

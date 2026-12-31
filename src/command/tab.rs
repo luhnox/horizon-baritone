@@ -275,6 +275,12 @@ fn follow_candidates(args: &[&str], d: &Data) -> Vec<String> {
     }
 }
 
+pub fn handles(input: &str) -> bool {
+    DATA.with_borrow(|d| {
+        !d.prefix.is_empty() && d.settings.flag("prefixControl") && input.starts_with(&d.prefix)
+    })
+}
+
 /// The line up to the cursor in; the byte where its last word starts and the candidates for that word out.
 /// None when the line is not for Baritone.
 pub fn suggest(line: &str) -> Option<(usize, Vec<String>)> {

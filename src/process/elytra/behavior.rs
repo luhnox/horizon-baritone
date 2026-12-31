@@ -1,3 +1,4 @@
+use super::baritone_bridge::BaritoneGameBridge;
 // baritone.process.elytra.ElytraBehavior, the part that touches the game: each tick it feeds the loaded chunks to the
 // pathfinder's octrees, runs the path manager (which asks for searches on worker threads), solves where to aim, aims, and
 // fires a rocket when the speed drops. The flight physics and the solver are `baritone_elytra_flight`, the search

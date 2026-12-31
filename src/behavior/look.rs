@@ -100,6 +100,12 @@ impl LookBehavior {
         Some(aim.peek_rotation(target.rotation, prev, aim_settings))
     }
 
+    /// Restore a temporary interaction ray while keeping the target for the motion tick.
+    pub fn end_silent_interaction(&mut self) -> Option<Rotation> {
+        self.target.as_ref().filter(|t| t.mode == Mode::Server)?;
+        self.prev_rotation.take()
+    }
+
     /// `onPlayerUpdate` POST, once the tick has been sent: `current` is the rotation the tick used. The rotation to put
     /// back, if the view has to change. The target is spent.
     pub fn post(&mut self, current: Rotation, fall_flying: bool, settings: &Settings) -> Option<Rotation> {

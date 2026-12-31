@@ -2,7 +2,7 @@
 // and v3), Litematica `.litematic` (any number of regions), MCEdit `.schematic` (numbered blocks, no data values, as the
 // Java reads it) and vanilla structure `.nbt` are read.
 use super::baritone_schematic::{BlockSpec, StaticSchematic};
-use horizon_world::nbt::{read_named, Limits, Tag};
+use horizon_core::nbt::{read_named, Limits, Tag};
 use std::io::Read;
 use std::path::Path;
 

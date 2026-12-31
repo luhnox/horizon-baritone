@@ -1,3 +1,4 @@
+use super::baritone_bridge::BaritoneGameBridge;
 // baritone.utils.InputOverrideHandler: the inputs Baritone holds down (`setInputForceState`), applied to the
 // game once a tick, so that letting go of all of them is one call and nothing is left pressed when it
 // stops. The movement keys go into the game's key set; the two clicks hold the attack button and use the
@@ -56,6 +57,9 @@ const KEYS: [(In, KeyCode); 7] = [
 /// its inputs and not the keyboard, on any screen, as the Java Baritone walks with any GUI open. The keys are the player's again
 /// right after, so what the player holds is never lost.
 pub fn through(game: &mut Game<'_>) {
+    if !game.on(super::baritone::ID) || !game.native_window() {
+        return;
+    }
     let path = PATH.with(Cell::get);
     if path.has_path && game.settings.auto_jump {
         game.settings.auto_jump = false;

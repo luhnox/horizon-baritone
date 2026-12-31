@@ -1,7 +1,7 @@
 # Baritone for Horizon
 
 A Rust port of [Baritone](https://github.com/cabaletta/baritone) (1.21.4) for
-[Horizon](https://github.com/horizon-rust/horizon), the Rust rewrite of Minecraft Java Edition 26.3. It
+[Horizon](https://github.com/horizon-rust/horizon), the Rust rewrite of Minecraft Java Edition 26.4.1. It
 is a Horizon **native mod**: a bundle of Rust source that `horizon-mixins` splices into the game before
 it is compiled. The Java mod cannot run in Horizon, so this is written again against Horizon's own
 world, collision and input code.
@@ -16,8 +16,8 @@ world, collision and input code.
 > flowers, crops, dirt) walk the surface looking for it instead of digging down to the strip-mining height, which is where the Java goes
 > whatever the block is. Ores, ancient debris, the deepslate layer and the like still branch underground as in the Java.
 
-Pinned to Horizon commit `6475f62f3c834b7489e1816bf47f47ea5eb2b879` (Nightly 2026-11-04 `6475f62`, the newest), the same one SeedCrackerX is pinned to, so the two build together. Only the newest Nightly is kept up to date; releases before 1.1.50 are for older Nightlies and say which in their title. The mod reads the
-game's private state, so a later Nightly may need it ported.
+This port targets Horizon Nightly `nightly-2026-12-30-66610a2`. The manifest pins
+both Horizon and horizon-mixins because the native hooks use game internals.
 
 ## Using it
 
@@ -33,26 +33,18 @@ The command names, aliases, descriptions and messages are Baritone 1.21.4's (`ba
 
 ## Install
 
-A mod is built into the Horizon commit it is pinned to. Only the newest Nightly is supported, so there is one download: the
-release is titled `Baritone <version> for Nightly <date> (<7 letters>)` and its file is named
-`baritone-<version>-nightly-<date>-<7 letters>.hnmod`, the date and the 7 letters the launcher shows in its Versions tab.
+Enable the `.hmod` in the launcher's Native Mods screen and build it with the pinned
+Nightly. To compile this checkout directly, run the following from its root:
 
-| Nightly in the launcher | Baritone | Download |
-|---|---|---|
-| 2026-11-04 `6475f62` (up to date) | the latest | [latest release](https://github.com/luhnox/horizon-baritone/releases/latest), file `baritone-<version>-nightly-2026-11-04-6475f62.hnmod` |
-
-Install the file in the launcher's native mods and use the same Nightly for the game, so the launcher builds on the source it
-already has. The build takes 10 to 30 minutes the first time. It runs native code with your rights: read the source first. A mod
-pinned to another Nightly makes the launcher ask before it builds; a mod whose hooks no longer exist (AppleSkin, Eating
-Animation and Sunset on 2026-11-04) stops the build, so turn those off.
-
-```
-horizon-launcher native-build --trust-native-code
+```sh
+horizon-launcher native-build . --version nightly-2026-12-30-66610a2 --trust-native-code
 ```
 
-A `release` build (`horizon-launcher settings native-profile release`) is recommended: the `dev` profile makes the
-game's start function too large for the default 2 MB stack (`tools/patch_stack.py` raises it for a `fast` build).
-To make the file yourself, `python tools/pack.py` writes `dist/baritone.hnmod`.
+The launcher compiles the mixins and selects the resulting build. For packaging,
+`cargo horizon-mod build` writes `target/horizon-mod/baritone.hmod`. On this SDK,
+the packager then reports that it cannot compile game-modifying mixins directly.
+Use `cargo horizon-mod check target/horizon-mod/baritone.hmod` to validate the
+archive and the launcher to compile the native code.
 
 ### Signing key
 
@@ -63,15 +55,14 @@ of the author of this port (luhnox). Since 2026-11-05 the key is
 RWTHPH49xk0RxlR1W1RZwYeuLJjnGPW0U/nElRyWuiDh6S1zz9ey1QTj
 ```
 
-(`minisign -Vm <file>.hnmod -P <the key>` checks a file). It replaces the key of 1.1.38, whose secret half was lost; the
+(`minisign -Vm <file> -P <the key>` checks a file). It replaces the key of 1.1.38, whose secret half was lost; the
 registry entry is changed by a pull request opened from the GitHub account `luhnox`, the owner the entry names, and this paragraph,
 committed to the repository the entry names as its source, is the second place the new key is recorded.
 
 ## Layout
 
 ```
-horizon-mixin.toml      what is spliced where: modules (src/) and hook points (hooks/)
-horizon-native.json     the registry entry of the .hnmod
+horizon-mod.toml        native mod metadata, SDK pins, modules and mixins
 src/
   baritone.rs           Baritone and Core: the instance, the tick, the chat, the pathing control
   api/                  goals, settings, utils            (baritone.api.*)
@@ -82,29 +73,19 @@ src/
   cache/  selection/  schematic/                          (baritone.cache, .selection, .utils.schematic)
   game/                 what touches the game: the world view, drawing, the bridge into its modules
   lib.rs, tests.rs      a crate of the parts that use no game types, so `cargo test` works on its own
-hooks/                  one small function per hook point (chat, tick, keys, tab completion, lines)
-tools/                  pack.py (builds the .hnmod), dev-sync.sh (applies it to a Horizon checkout), patch_stack.py
-dist/                   where pack.py writes baritone.hnmod (not tracked; releases carry it)
+  mixins/               one helper per game hook
 PARITY.md               the class-by-class comparison with Baritone 1.21.4
 ```
 
 `#[allow(dead_code)]` marks what the Java's API has and nothing in this mod calls, kept so that the API stays whole.
 
-Inside the game every file of `src/` becomes a module of `game.rs` named `baritone_<file>` (see
-`horizon-mixin.toml`), so `use super::baritone_goals::...` reads the same in the game and in the test
-crate. The `hooks/` files are not modules: each holds exactly one function that the mixin tool inserts at
-the start of a game function.
+The manifest lists the game modules and points to the helper for each mixin.
+`src/lib.rs` also assembles the game-independent modules for Cargo.
 
 ## Working on it
 
-```
-cargo test                  # the pure parts: goals, costs, A*, settings, selections, schematics, waypoints, arguments
-python tools/pack.py        # rebuild dist/baritone.hnmod from horizon-mixin.toml
-```
-
-To check against the game itself, `tools/dev-sync.sh` applies the bundle to a copy of the pinned Horizon
-source (it needs `cargo` on `PATH`, `HORIZON_WORK` and `HORIZON_LAUNCHER`), and a normal
-`cargo build -p horizon-client --features horizon-client/mods` in that copy builds a game to try it in.
+Run `cargo horizon-mod check` to resolve the pinned SDK, then `cargo test` for the
+game-independent code. Use `horizon-launcher native-build` to compile the game hooks.
 
 Rules of this code, learned the hard way on Horizon:
 
