@@ -1,3 +1,4 @@
+use super::baritone_bridge::BaritoneGameBridge;
 // The game as the pathfinder's PlayerContext, BlockStateInterface and ToolSet: the one place that turns
 // Horizon's player, world and inventory into what the ported Baritone code asks for. Block states are
 // built from Horizon's facts once per state id and shared.
@@ -430,8 +431,8 @@ impl PlayerContext for GameCtx<'_, '_> {
     }
 
     fn would_place(&self, slot: usize, clicked: Pos, face: [i32; 3], hit: [f64; 3], rotation: Rotation) -> Option<Rc<BlockState>> {
-        let (ctx, _) = self.place_context(slot, clicked, face, hit, rotation)?;
-        let (_, id) = self.game.borrow_mut().with_level(|b, level, ticks| b.placement_state(level, ticks, &ctx))?;
+        let (ctx, block) = self.place_context(slot, clicked, face, hit, rotation)?;
+        let id = self.game.borrow_mut().with_level(|b, level, ticks| b.state_for_placement(level, ticks, block, &ctx))?;
         Some(self.rc_state(id))
     }
 
@@ -581,9 +582,7 @@ impl GameCtx<'_, '_> {
             face: direction,
             hit: Vec3::new(hit[0], hit[1], hit[2]),
             inside: false,
-            yaw: rotation.yaw,
-            pitch: rotation.pitch,
-            sneaking,
+            source: horizon_world::level::place::PlacementSource::Player { yaw: rotation.yaw, pitch: rotation.pitch, sneaking },
             item: stack.item.to_string(),
             can_use_game_master_blocks: false,
         };

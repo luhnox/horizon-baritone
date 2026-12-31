@@ -79,11 +79,11 @@ pub fn scan_chunk_radius(game: &Game<'_>, ids: &HashSet<u32>, feet: Pos, max: us
 pub fn block_drops(game: &Game<'_>, block: &str) -> HashSet<String> {
     let Some(state) = game.res.facts().states.iter().position(|s| &*s.name == block) else { return HashSet::new() };
     let id = horizon_world::registry::BlockStateId(state as _);
-    let pickaxe = ItemStack { item: Arc::from("minecraft:netherite_pickaxe"), count: 1, damage: 0, extra: None };
+    let pickaxe = ItemStack { item: Arc::from("minecraft:netherite_pickaxe"), count: 1, damage: 0, extra: None, stack_id: horizon_core::provenance::StackId::NONE };
     let mut random = LegacyRandom::new(1);
     game.res
         .items()
-        .block_drops_by_player(game.pack.assets.registry, id, Some(&pickaxe), &[], &mut random)
+        .block_drops(game.pack.assets.registry, id, horizon_client::items::BlockLootRoll { held: Some(&pickaxe), breaker: true, ..Default::default() }, &mut random, None)
         .into_iter()
         .map(|stack| stack.item.to_string())
         .collect()

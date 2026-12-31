@@ -1,3 +1,4 @@
+use super::baritone_bridge::BaritoneGameBridge;
 // baritone.Baritone and BaritoneProvider: the instance. One `Baritone` per client, holding the shared
 // state (`Core`) and the processes. The hooks in tick.rs, chat.rs, command.rs, list.rs, settings.rs and
 // click.rs call the functions at the bottom; each takes the instance out of its cell for the length of
@@ -42,7 +43,7 @@ pub struct Core {
     /// What could not be read of the settings file, to say once there is a chat to say it in.
     setting_notes: Vec<String>,
     /// The chunks the server dropped that did not fit in the tick's packing time.
-    pub unloading: Vec<(i32, i32, std::sync::Arc<horizon_client::chunk::Chunk>)>,
+    pub unloading: Vec<super::baritone_unload::ChunkSnapshot>,
     /// `BaritoneToast`: the one toast, shown again with new text while it is up.
     toast: RefCell<Option<horizon_client::toasts::SystemToast>>,
     pub input: Input,
@@ -140,30 +141,50 @@ impl Core {
         game.native_data_dir(ID).join(SETTINGS_DEFAULT_NAME)
     }
 
-    /// The settings on disk, and what could not be read of them. Versions before 1.1.26 kept one file for each
-    /// setting: those are read once, moved into `settings.txt` and removed.
+    fn read_optional(path: &std::path::Path) -> std::io::Result<Option<String>> {
+        match std::fs::read_to_string(path) {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    // Horizon's previous native_setting implementation read one file per key in this same directory.
+    fn legacy_settings(game: &Game<'_>) -> std::io::Result<Settings> {
+        let dir = game.native_data_dir(ID);
+        let mut values = std::collections::HashMap::new();
+        for def in settings::DEFS {
+            if let Some(value) = Self::read_optional(&dir.join(def.name))? {
+                values.insert(def.name, value);
+            }
+        }
+        Ok(Settings::load(|key| values.get(key).cloned()))
+    }
+
     fn stored_settings(game: &Game<'_>) -> (Settings, Vec<String>) {
-        match std::fs::read_to_string(Self::settings_file(game)) {
-            Ok(text) => {
-                let mut settings = Settings::load(|_| None);
+        let mut settings = Settings::load(|_| None);
+        match Self::read_optional(&Self::settings_file(game)) {
+            Ok(Some(text)) => {
                 let notes = settings.apply_file_text(&text);
                 (settings, notes)
             }
-            Err(_) => {
-                let settings = Settings::load(|name| game.native_setting(ID, name));
-                if Self::write_settings(game, &settings).is_ok() {
-                    for d in settings::DEFS {
-                        let _ = std::fs::remove_file(game.native_data_dir(ID).join(d.name));
-                    }
-                }
-                (settings, Vec::new())
-            }
+            Ok(None) => match Self::legacy_settings(game) {
+                Ok(settings) => (settings, Vec::new()),
+                Err(error) => (settings, vec![format!("Could not read legacy Baritone settings: {error}")]),
+            },
+            Err(error) => (settings, vec![format!("Could not read Baritone settings: {error}")]),
         }
     }
 
     fn write_settings(game: &Game<'_>, settings: &Settings) -> std::io::Result<()> {
+        let file = Self::settings_file(game);
+        if Self::read_optional(&file)?.is_none() {
+            Self::legacy_settings(game)?;
+        }
         std::fs::create_dir_all(game.native_data_dir(ID))?;
-        std::fs::write(Self::settings_file(game), settings.to_file_text())
+        std::fs::write(file, settings.to_file_text())?;
+        game.set_setting(ID, "render_path", if settings.flag("renderPath") { "true" } else { "false" });
+        Ok(())
     }
 
     /// `SettingsUtil.save`.
@@ -192,41 +213,60 @@ impl Core {
     }
 
     pub fn save_waypoints(&self, game: &Game<'_>) {
+        let world = super::baritone_world_data::world_name(game);
         let file = Self::waypoints_file(game);
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
+        if self.waypoints_world.as_deref() == Some(&world)
+            && Self::read_optional(&file).is_ok()
+            && let Some(dir) = file.parent()
+        {
+            let _ = std::fs::create_dir_all(dir)
+                .and_then(|()| std::fs::write(file, self.waypoints.to_text()));
         }
-        let _ = std::fs::write(&file, self.waypoints.to_text());
     }
 
-    /// Switch to the waypoints of the world now being played in. The one list older versions kept for every world goes to
-    /// the first world opened after the change, once, so nothing is lost.
+    fn read_waypoints(game: &Game<'_>, file: &std::path::Path) -> std::io::Result<String> {
+        use std::io::Write;
+        if let Some(text) = Self::read_optional(file)? {
+            return Ok(text);
+        }
+        let dir = game.native_data_dir(ID);
+        let marker = dir.join("waypoints_moved");
+        if marker.try_exists()? {
+            return Ok(String::new());
+        }
+        let legacy_file = dir.join("waypoints");
+        let Some(text) = Self::read_optional(&legacy_file)? else {
+            return Ok(String::new());
+        };
+        if !text.trim().is_empty() {
+            if let Some(parent) = file.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::OpenOptions::new().write(true).create_new(true).open(file)?
+                .write_all(text.as_bytes())?;
+            // Keep the original list as the migration marker and backup.
+            std::fs::rename(legacy_file, marker)?;
+        }
+        Ok(text)
+    }
+
+    /// Load the waypoints for the current world, leaving unreadable data on disk untouched.
     pub fn follow_waypoints(&mut self, game: &Game<'_>) {
         let world = super::baritone_world_data::world_name(game);
         if self.waypoints_world.as_deref() == Some(world.as_str()) {
             return;
         }
-        self.waypoints_world = Some(world);
-        let file = Self::waypoints_file(game);
-        let text = match std::fs::read_to_string(&file) {
-            Ok(t) => t,
-            Err(_) => {
-                // A file marks the move as done: a setting that is not one of Baritone's own is not kept between runs.
-                let legacy = game.native_setting(ID, "waypoints").unwrap_or_default();
-                let marker = game.native_data_dir(ID).join("waypoints_moved");
-                if !legacy.trim().is_empty() && !marker.exists() {
-                    let _ = std::fs::create_dir_all(game.native_data_dir(ID));
-                    let _ = std::fs::write(&marker, "The waypoints older versions kept for every world were moved to the first world opened after that.
-");
-                    legacy
-                } else {
-                    String::new()
-                }
-            }
-        };
-        self.waypoints = Waypoints::from_text(&text);
         self.deleted_waypoints.clear();
-        self.save_waypoints(game);
+        match Self::read_waypoints(game, &Self::waypoints_file(game)) {
+            Ok(text) => {
+                self.waypoints = Waypoints::from_text(&text);
+                self.waypoints_world = Some(world);
+            }
+            Err(_) => {
+                self.waypoints = Waypoints::from_text("");
+                self.waypoints_world = None;
+            }
+        }
     }
 
     /// Every block name the game knows, sorted, for commands to check a name against.
@@ -264,8 +304,8 @@ impl Core {
         let message = body.plain();
         let mut toast = self.toast.borrow_mut();
         match toast.as_mut() {
-            Some(up) => up.reset(title, Some(message)),
-            None => *toast = Some(horizon_client::toasts::SystemToast::new(title, Some(message))),
+            Some(up) => up.reset(title.into(), Some(message.into())),
+            None => *toast = Some(horizon_client::toasts::SystemToast::new(title.into(), Some(message.into()))),
         }
     }
 
@@ -717,7 +757,7 @@ thread_local! {
 /// Run `f` with the instance, taking it out of its cell for the length of the call. None when it is
 /// already in use (the game called back into a hook from inside one).
 pub fn with<R>(game: &mut Game<'_>, f: impl FnOnce(&mut Baritone, &mut Game<'_>) -> R) -> Option<R> {
-    if BUSY.with(FlagCell::get) {
+    if !game.on(ID) || BUSY.with(FlagCell::get) {
         return None;
     }
     BUSY.with(|b| b.set(true));
@@ -815,39 +855,31 @@ pub fn click_escape(game: &mut Game<'_>) -> bool {
     closed
 }
 
-/// GuiClick.mouseClicked: a button pressed, any button.
-pub fn click_press(game: &mut Game<'_>) {
-    if CLICK_OPEN.with(FlagCell::get) {
-        with(game, |b, _| b.core.click.pressed());
-    }
-}
-
-/// A key or a mouse button while playing. A press through the game's control socket comes this way too.
-pub fn click_key(game: &mut Game<'_>, key: &str, pressed: bool) {
+/// Route a mouse event to the selection screen without attacking or using an item.
+pub fn click_mouse(game: &mut Game<'_>, button: winit::event::MouseButton, pressed: bool) -> bool {
     use super::baritone_gui_click::Button;
     use winit::event::MouseButton;
-    if !CLICK_OPEN.with(FlagCell::get) {
-        return;
+    if !game.on(ID) || !CLICK_OPEN.with(FlagCell::get) || game.screen != Screen::Playing {
+        return false;
     }
-    let button = if key == horizon_client::keybinds::mouse_name(MouseButton::Left) {
-        Button::Left
-    } else if key == horizon_client::keybinds::mouse_name(MouseButton::Right) {
-        Button::Right
-    } else {
-        return;
-    };
     with(game, |b, game| {
+        b.core.click.over = game.bar_mouse_block();
         if pressed {
             b.core.click.pressed();
         } else {
-            b.click_released(game, button);
+            match button {
+                MouseButton::Left => b.click_released(game, Button::Left),
+                MouseButton::Right => b.click_released(game, Button::Right),
+                _ => {}
+            }
         }
     });
+    true
 }
 
 /// Whether the page open in Options is Baritone's own (Options > Mods > Baritone).
 pub fn page_open(game: &Game<'_>) -> bool {
-    matches!(game.ui.options.page(), horizon_client::options_ui::Page::NativeMod(i)
+    game.on(ID) && matches!(game.ui.options.page(), horizon_client::options_ui::Page::NativeMod(i)
         if game.settings.mods.installed.get(i).is_some_and(|m| m.id == ID))
 }
 
@@ -882,7 +914,7 @@ pub fn page_press(game: &mut Game<'_>, drag: bool, right: bool) -> u8 {
         return 0;
     }
     let (cursor, size) = (game.cursor, game.gui_size());
-    with(game, |b, game| b.page_click(game, cursor, size, drag)).unwrap_or(0)
+    with(game, |b, game| b.page_click(game, cursor.pixel(), size, drag)).unwrap_or(0)
 }
 
 /// The wheel over the page scrolls the rows.
@@ -910,16 +942,18 @@ pub fn look_pre(game: &mut Game<'_>) {
     });
 }
 
+fn restore_look(b: &mut Baritone, game: &mut Game<'_>) {
+    let fall_flying = game.player.as_ref().is_some_and(|p| p.fall_flying);
+    let current = super::baritone_rotation::Rotation::new(game.yaw, game.pitch);
+    if let Some(shown) = b.core.look.post(current, fall_flying, &b.core.settings) {
+        game.yaw = shown.yaw;
+        game.pitch = shown.pitch.clamp(-90.0, 90.0);
+    }
+}
+
 /// `onPlayerUpdate` POST, once the tick has been sent to the server.
 pub fn look_post(game: &mut Game<'_>) {
-    with(game, |b, game| {
-        let fall_flying = game.player.as_ref().is_some_and(|p| p.fall_flying);
-        let current = super::baritone_rotation::Rotation::new(game.yaw, game.pitch);
-        if let Some(shown) = b.core.look.post(current, fall_flying, &b.core.settings) {
-            game.yaw = shown.yaw;
-            game.pitch = shown.pitch.clamp(-90.0, 90.0);
-        }
-    });
+    with(game, restore_look);
 }
 
 pub fn tick(game: &mut Game<'_>) {
@@ -930,7 +964,6 @@ pub fn tick(game: &mut Game<'_>) {
     }
     with(game, |b, game| {
         b.tick(game);
-        publish(b, game);
         publish_tab(b, game);
     });
 }
@@ -957,6 +990,9 @@ fn block_properties(game: &Game<'_>) -> super::baritone_tab::BlockProperties {
 /// The toast hook, once a frame from the game's mod HUD: `ToastManager.extractRenderState` for the Baritone toast, in a free
 /// 32 pixel slot, with the sound of a toast coming and going.
 pub fn draw_toast(game: &mut Game<'_>, batch: &mut horizon_client::hud::HudBatch) {
+    if !game.on(ID) {
+        return;
+    }
     with(game, |b, game| {
         let mut cell = b.core.toast.borrow_mut();
         let Some(toast) = cell.as_mut() else { return };
@@ -983,7 +1019,7 @@ pub fn draw_toast(game: &mut Game<'_>, batch: &mut horizon_client::hud::HudBatch
 
 /// The beacon hook: the beam of a GoalXZ, drawn with the beacons.
 pub fn goal_beams(game: &mut Game<'_>, camera: glam::DVec3, alpha: f64, out: &mut Vec<horizon_client::mesher::Vertex>) {
-    if !game.native_window() {
+    if !game.on(ID) || !game.native_window() {
         return;
     }
     with(game, |b, game| super::baritone_render::goal_beams(b, game, camera, alpha, out));
@@ -992,8 +1028,6 @@ pub fn goal_beams(game: &mut Game<'_>, camera: glam::DVec3, alpha: f64, out: &mu
 /// What TAB completes: the prefix, the waypoints, the block and mob names, and the function the chat
 /// screen asks (registered once).
 fn publish_tab(b: &mut Baritone, game: &mut Game<'_>) {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| horizon_client::chat::baritone_suggest::set(super::baritone_tab::suggest));
     if super::baritone_tab::needs_names() {
         let blocks = b.core.known_blocks(game).clone();
         let mobs = game.res.mob_types().keys().cloned().collect();
@@ -1026,32 +1060,61 @@ fn publish_tab(b: &mut Baritone, game: &mut Game<'_>) {
     }
 }
 
-/// The mod was turned off: stop and draw nothing.
-pub fn stop(game: &mut Game<'_>) {
-    look_post(game);
-    if !game.native_window() {
+/// Stop an initialized instance once after Baritone is disabled.
+pub fn stop_if_running(game: &mut Game<'_>) {
+    if BUSY.with(FlagCell::get) {
         return;
     }
-    with(game, |b, game| {
-        b.click_close(game);
-        if b.procs.any_active() || b.core.pathing_busy() {
-            b.force_cancel(game);
-        }
-        // The cached world goes to disk when the game stops.
-        let Baritone { core, .. } = b;
-        core.world_data.save(game, &core.settings);
-    });
-    horizon_client::gizmos::baritone_lines::set(Vec::new(), Vec::new());
+    let Some(mut b) = INSTANCE.with_borrow_mut(Option::take) else {
+        return;
+    };
+    super::baritone_input::back(game);
+    restore_look(&mut b, game);
+    b.click_close(game);
+    b.force_cancel(game);
+    let Core { world_data, settings, .. } = &mut b.core;
+    world_data.save(game, settings);
 }
 
-fn publish(b: &mut Baritone, game: &Game<'_>) {
-    let mut out = super::baritone_render::Canvas::default();
-    super::baritone_render::lines(b, game, &mut out);
-    horizon_client::gizmos::baritone_lines::set(out.depth, out.top);
+/// Keep Horizon's native option and Baritone's settings screen on the same value.
+pub fn render_path_changed(game: &mut Game<'_>, mod_id: &str, key: &str) {
+    if mod_id != ID || key != "render_path" {
+        return;
+    }
+    let Some(value) = game.setting(ID, key) else { return };
+    if game.on(ID) {
+        with(game, |b, game| {
+            if b.core.settings.set("renderPath", &value).is_ok() {
+                b.core.save_settings(game);
+            }
+        });
+    } else {
+        let (mut settings, notes) = Core::stored_settings(game);
+        if notes.is_empty() && settings.set("renderPath", &value).is_ok() {
+            let _ = Core::write_settings(game, &settings);
+        }
+    }
+}
+
+pub fn append_lines(game: &Game<'_>, gizmos: &mut horizon_client::gizmos::Gizmos) {
+    if !game.on(ID) {
+        return;
+    }
+    INSTANCE.with_borrow(|instance| {
+        if let Some(b) = instance {
+            let mut out = super::baritone_render::Canvas::default();
+            super::baritone_render::lines(b, game, &mut out);
+            gizmos.lines.extend(out.depth);
+            gizmos.on_top.extend(out.top);
+        }
+    });
 }
 
 /// A line typed in chat: true when it was a Baritone command, so the server never sees it.
 pub fn chat(game: &mut Game<'_>, message: &str) -> bool {
+    if !game.on(ID) {
+        return false;
+    }
     with(game, |b, game| {
         let s = &b.core.settings;
         let prefix = s.text("prefix");
@@ -1075,6 +1138,9 @@ pub fn chat(game: &mut Game<'_>, message: &str) -> bool {
 
 /// `@baritone <line>` from a clicked chat line, and `/baritone <line>` typed with a slash.
 pub fn command(game: &mut Game<'_>, command: &str, ran: &mut bool) {
+    if !game.on(ID) {
+        return;
+    }
     let mut words = command.splitn(2, char::is_whitespace);
     let first = words.next().unwrap_or("");
     if first != commands::CLICK && !first.eq_ignore_ascii_case("baritone") && !first.eq_ignore_ascii_case("b") {

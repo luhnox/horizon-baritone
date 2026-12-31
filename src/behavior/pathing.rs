@@ -38,6 +38,14 @@ pub trait Process {
 /// `IBaritoneProcess.DEFAULT_PRIORITY`.
 pub const DEFAULT_PRIORITY: f64 = -1.0;
 
+fn newest_snapshots(mut chunks: Vec<super::baritone_unload::ChunkSnapshot>) -> Vec<super::baritone_unload::ChunkSnapshot> {
+    let mut seen = std::collections::HashSet::new();
+    chunks.reverse();
+    chunks.retain(|(x, z, _)| seen.insert((*x, *z)));
+    chunks.reverse();
+    chunks
+}
+
 impl Core {
     pub fn player_feet(&self, game: &Game<'_>) -> Option<Pos> {
         super::baritone_gworld::player_feet(game)
@@ -66,19 +74,54 @@ impl Core {
     /// WorldProvider and the chunk packer, once a tick: follow the world and dimension, queue the chunks that
     /// loaded, pack as many as there is time for, and save now and then.
     pub fn cache_tick(&mut self, game: &mut Game<'_>) {
+        use super::baritone_world_data::{WorldProvider, world_key};
+
         let world_before = self.world_data.current.as_ref().map(|d| d.key.clone());
-        // `onChunkEvent` before an unload: the chunks the server dropped since the last tick, still in the world's last
-        // dimension unless this tick changed it.
-        let mut unloaded = std::mem::take(&mut self.unloading);
-        unloaded.extend(horizon_client::streaming::baritone_unload::take());
+        let world_now = world_key(game);
+        let changed = world_before.as_deref() != Some(world_now.as_str());
+        let caching = self.settings.flag("chunkCaching");
+        let mut previous = std::mem::take(&mut self.unloading);
+        let mut current = Vec::new();
+        for (key, snapshot) in super::baritone_unload::take() {
+            if key == world_now {
+                current.push(snapshot);
+            } else if world_before.as_deref() == Some(key.as_str()) {
+                previous.push(snapshot);
+            }
+        }
+
+        if changed && caching && world_before.is_some() {
+            // Pack snapshots from the outgoing dimension before follow saves and releases it.
+            let factory = self.states.clone();
+            let (done, _) = self.with_calc(game, |calc, ctx, _| {
+                ctx.with_game(|g| WorldProvider::pack_unloaded(g, calc, &factory, newest_snapshots(previous), u128::MAX, true))
+            });
+            self.world_data.finish_batch(done, Vec::new());
+        } else if !changed {
+            previous.append(&mut current);
+            current = previous;
+        }
+
         self.world_data.follow(game, &self.settings);
-        if world_before != self.world_data.current.as_ref().map(|d| d.key.clone()) {
-            // LookBehavior.onWorldEvent.
+        if changed {
             self.look.on_world_event();
         }
         self.follow_waypoints(game);
-        if !self.settings.flag("chunkCaching") {
+        if !caching {
             return;
+        }
+
+        // Prefer a reloaded live chunk over any older snapshot at the same coordinates.
+        let mut unloaded = newest_snapshots(current);
+        if let Some(data) = self.world_data.current.as_mut() {
+            unloaded.retain(|(x, z, _)| {
+                if game.world.chunks.contains_key(&(*x, *z)) {
+                    data.cache.queue_for_packing(*x, *z);
+                    false
+                } else {
+                    true
+                }
+            });
         }
         // `onBlockChange` with repackOnAnyBlockChange: a chunk where a block the cache keeps track of was set is packed again.
         let tracked = super::baritone::take_tracked_block_changes();
@@ -89,10 +132,9 @@ impl Core {
                 }
             }
         }
-        let same_world = world_before == self.world_data.current.as_ref().map(|d| d.key.clone());
-        if same_world && !unloaded.is_empty() {
+        if !unloaded.is_empty() {
             let factory = self.states.clone();
-            let (done, left) = self.with_calc(game, |calc, ctx, _| ctx.with_game(|g| super::baritone_world_data::WorldProvider::pack_unloaded(g, calc, &factory, unloaded, 6)));
+            let (done, left) = self.with_calc(game, |calc, ctx, _| ctx.with_game(|g| super::baritone_world_data::WorldProvider::pack_unloaded(g, calc, &factory, unloaded, 6, false)));
             self.world_data.finish_batch(done, Vec::new());
             self.unloading = left;
         }

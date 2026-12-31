@@ -231,7 +231,7 @@ fn picture(game: &Game<'_>, batch: &mut HudBatch, item: &str, x: f32, y: f32, si
     if game.res.items().get(&id).is_none() {
         return;
     }
-    let stack = ItemStack { item: Arc::from(id.as_str()), count: 1, damage: 0, extra: None };
+    let stack = ItemStack { item: Arc::from(id.as_str()), count: 1, damage: 0, extra: None, stack_id: horizon_core::provenance::StackId::NONE };
     let start = batch.vertices.len();
     game.draw_item_model(batch, &stack, x, y);
     batch.scale_since(start, x, y, size * f / 16.0, size * f / 16.0);
@@ -268,7 +268,7 @@ fn wrap(s: &str, max: usize) -> Vec<String> {
 /// One frame of the screen, in place of the options screen's own page.
 pub fn draw(b: &mut Baritone, game: &Game<'_>, batch: &mut HudBatch) {
     let atlas = &game.gui.atlas;
-    let cursor = game.cursor;
+    let cursor = game.cursor.pixel();
     let (w, h) = (batch.width, batch.height);
     let l = screen::layout(w, h);
     let (f, t) = (l.scale, l.text);

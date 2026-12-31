@@ -1,0 +1,724 @@
+id = "baritone"
+name = "Baritone"
+version = "1.1.52"
+description = "Rust port of Baritone for Horizon"
+authors = ["luhnox"]
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.4.1"
+horizon = "66610a21ef0f07dd79a9c333f58d96a10c3b4186"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+
+[[native.module]]
+id = 'mod_utils'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_utils'
+source = 'src/api/utils.rs'
+
+[[native.module]]
+id = 'mod_costs'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_costs'
+source = 'src/pathing/costs.rs'
+
+[[native.module]]
+id = 'mod_goals'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_goals'
+source = 'src/api/goals.rs'
+
+[[native.module]]
+id = 'mod_bom'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_bom'
+source = 'src/api/block_optional_meta.rs'
+
+[[native.module]]
+id = 'mod_world_scanner'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_world_scanner'
+source = 'src/cache/world_scanner.rs'
+
+[[native.module]]
+id = 'mod_scanner'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_scanner'
+source = 'src/game/scanner.rs'
+
+[[native.module]]
+id = 'mod_builder_logic'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_builder_logic'
+source = 'src/process/builder_logic.rs'
+
+[[native.module]]
+id = 'mod_schematic_mask'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_schematic_mask'
+source = 'src/schematic/mask.rs'
+
+[[native.module]]
+id = 'mod_schematic_wrappers'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_schematic_wrappers'
+source = 'src/schematic/wrappers.rs'
+
+[[native.module]]
+id = 'mod_schematic_legacy'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_schematic_legacy'
+source = 'src/schematic/legacy.rs'
+
+[[native.module]]
+id = 'mod_notification'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_notification'
+source = 'src/utils/notification.rs'
+
+[[native.module]]
+id = 'mod_p_pause'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_pause'
+source = 'src/process/pause.rs'
+
+[[native.module]]
+id = 'mod_gui_click'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_gui_click'
+source = 'src/utils/gui_click.rs'
+
+[[native.module]]
+id = 'mod_state_ops'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_state_ops'
+source = 'src/game/state_ops.rs'
+
+[[native.module]]
+id = 'mod_elytra_chunk'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_chunk'
+source = 'src/process/elytra/chunk.rs'
+
+[[native.module]]
+id = 'mod_elytra_noise'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_noise'
+source = 'src/process/elytra/noise.rs'
+
+[[native.module]]
+id = 'mod_elytra_generator'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_generator'
+source = 'src/process/elytra/chunk_generator_hell.rs'
+
+[[native.module]]
+id = 'mod_elytra_path_node'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_path_node'
+source = 'src/process/elytra/path_node.rs'
+
+[[native.module]]
+id = 'mod_elytra_raytracer'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_raytracer'
+source = 'src/process/elytra/raytracer.rs'
+
+[[native.module]]
+id = 'mod_elytra_pathfinder'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_pathfinder'
+source = 'src/process/elytra/nether_pathfinder.rs'
+
+[[native.module]]
+id = 'mod_elytra_region'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_region'
+source = 'src/process/elytra/region.rs'
+
+[[native.module]]
+id = 'mod_elytra_search'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_search'
+source = 'src/process/elytra/path_finder.rs'
+
+[[native.module]]
+id = 'mod_elytra_segment'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_segment'
+source = 'src/process/elytra/segment.rs'
+
+[[native.module]]
+id = 'mod_elytra_behavior'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_behavior'
+source = 'src/process/elytra/behavior.rs'
+
+[[native.module]]
+id = 'mod_elytra_flight'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_flight'
+source = 'src/process/elytra/flight.rs'
+
+[[native.module]]
+id = 'mod_elytra_context'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_context'
+source = 'src/process/elytra/context.rs'
+
+[[native.module]]
+id = 'mod_elytra_build_limit'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_build_limit'
+source = 'src/process/elytra/build_limit.rs'
+
+[[native.module]]
+id = 'mod_elytra_path_manager'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_elytra_path_manager'
+source = 'src/process/elytra/path_manager.rs'
+
+[[native.module]]
+id = 'mod_cached_world'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_cached_world'
+source = 'src/cache/cached_world.rs'
+
+[[native.module]]
+id = 'mod_settings'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_settings'
+source = 'src/api/settings.rs'
+
+[[native.module]]
+id = 'mod_selection'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_selection'
+source = 'src/selection/selection.rs'
+
+[[native.module]]
+id = 'mod_schematic'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_schematic'
+source = 'src/schematic/schematic.rs'
+
+[[native.module]]
+id = 'mod_waypoints'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_waypoints'
+source = 'src/cache/waypoints.rs'
+
+[[native.module]]
+id = 'mod_argument'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_argument'
+source = 'src/command/argument.rs'
+
+[[native.module]]
+id = 'mod_toolset'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_toolset'
+source = 'src/game/toolset.rs'
+
+[[native.module]]
+id = 'mod_gworld'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_gworld'
+source = 'src/game/world.rs'
+
+[[native.module]]
+id = 'mod_block_state'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_block_state'
+source = 'src/utils/block_state.rs'
+
+[[native.module]]
+id = 'mod_block_state_interface'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_block_state_interface'
+source = 'src/utils/block_state_interface.rs'
+
+[[native.module]]
+id = 'mod_calculation_context'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_calculation_context'
+source = 'src/pathing/movement/calculation_context.rs'
+
+[[native.module]]
+id = 'mod_movement_helper'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_helper'
+source = 'src/pathing/movement/movement_helper.rs'
+
+[[native.module]]
+id = 'mod_movement_traverse'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_traverse'
+source = 'src/pathing/movement/movements/traverse.rs'
+
+[[native.module]]
+id = 'mod_movement_ascend'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_ascend'
+source = 'src/pathing/movement/movements/ascend.rs'
+
+[[native.module]]
+id = 'mod_movement_descend'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_descend'
+source = 'src/pathing/movement/movements/descend.rs'
+
+[[native.module]]
+id = 'mod_movement_diagonal'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_diagonal'
+source = 'src/pathing/movement/movements/diagonal.rs'
+
+[[native.module]]
+id = 'mod_movement_downward'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_downward'
+source = 'src/pathing/movement/movements/downward.rs'
+
+[[native.module]]
+id = 'mod_movement_parkour'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_parkour'
+source = 'src/pathing/movement/movements/parkour.rs'
+
+[[native.module]]
+id = 'mod_movement_pillar'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_pillar'
+source = 'src/pathing/movement/movements/pillar.rs'
+
+[[native.module]]
+id = 'mod_moves'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_moves'
+source = 'src/pathing/movement/moves.rs'
+
+[[native.module]]
+id = 'mod_movement'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement'
+source = 'src/pathing/movement/movement.rs'
+
+[[native.module]]
+id = 'mod_astar'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_astar'
+source = 'src/pathing/calc/a_star.rs'
+
+[[native.module]]
+id = 'mod_calc_path'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_calc_path'
+source = 'src/pathing/calc/path.rs'
+
+[[native.module]]
+id = 'mod_rotation'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_rotation'
+source = 'src/utils/rotation.rs'
+
+[[native.module]]
+id = 'mod_aim'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_aim'
+source = 'src/behavior/aim.rs'
+
+[[native.module]]
+id = 'mod_movement_state'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_state'
+source = 'src/behavior/movement_state.rs'
+
+[[native.module]]
+id = 'mod_player_context'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_player_context'
+source = 'src/behavior/player_context.rs'
+
+[[native.module]]
+id = 'mod_movement_exec'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_movement_exec'
+source = 'src/pathing/movement/movement_exec.rs'
+
+[[native.module]]
+id = 'mod_avoidance'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_avoidance'
+source = 'src/pathing/avoidance.rs'
+
+[[native.module]]
+id = 'mod_sprint_jump'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_sprint_jump'
+source = 'src/pathing/path/sprint_jump.rs'
+
+[[native.module]]
+id = 'mod_executor'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_executor'
+source = 'src/pathing/path/executor.rs'
+
+[[native.module]]
+id = 'mod_pathing_behavior'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_pathing_behavior'
+source = 'src/behavior/pathing_behavior.rs'
+
+[[native.module]]
+id = 'mod_input'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_input'
+source = 'src/behavior/input.rs'
+
+[[native.module]]
+id = 'mod_look'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_look'
+source = 'src/behavior/look.rs'
+
+[[native.module]]
+id = 'mod_inventory'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_inventory'
+source = 'src/behavior/inventory.rs'
+
+[[native.module]]
+id = 'mod_state_factory'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_state_factory'
+source = 'src/game/state_factory.rs'
+
+[[native.module]]
+id = 'mod_world_data'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_world_data'
+source = 'src/game/world_data.rs'
+
+[[native.module]]
+id = 'mod_game_ctx'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_game_ctx'
+source = 'src/game/player_context.rs'
+
+[[native.module]]
+id = 'mod_pathing'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_pathing'
+source = 'src/behavior/pathing.rs'
+
+[[native.module]]
+id = 'mod_p_backfill'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_backfill'
+source = 'src/process/backfill.rs'
+
+[[native.module]]
+id = 'mod_p_goal'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_goal'
+source = 'src/process/goal.rs'
+
+[[native.module]]
+id = 'mod_p_getto'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_getto'
+source = 'src/process/getto.rs'
+
+[[native.module]]
+id = 'mod_p_mine'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_mine'
+source = 'src/process/mine.rs'
+
+[[native.module]]
+id = 'mod_p_follow'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_follow'
+source = 'src/process/follow.rs'
+
+[[native.module]]
+id = 'mod_p_explore'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_explore'
+source = 'src/process/explore.rs'
+
+[[native.module]]
+id = 'mod_p_farm'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_farm'
+source = 'src/process/farm.rs'
+
+[[native.module]]
+id = 'mod_p_build'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_build'
+source = 'src/process/build.rs'
+
+[[native.module]]
+id = 'mod_p_elytra'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_p_elytra'
+source = 'src/process/elytra.rs'
+
+[[native.module]]
+id = 'mod_format'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_format'
+source = 'src/schematic/format.rs'
+
+[[native.module]]
+id = 'mod_command'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_command'
+source = 'src/command/manager.rs'
+
+[[native.module]]
+id = 'mod_cmd_nav'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_cmd_nav'
+source = 'src/command/nav.rs'
+
+[[native.module]]
+id = 'mod_cmd_work'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_cmd_work'
+source = 'src/command/work.rs'
+
+[[native.module]]
+id = 'mod_cmd_build'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_cmd_build'
+source = 'src/command/build.rs'
+
+[[native.module]]
+id = 'mod_cmd_meta'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_cmd_meta'
+source = 'src/command/meta.rs'
+
+[[native.module]]
+id = 'mod_render'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_render'
+source = 'src/game/render.rs'
+
+[[native.module]]
+id = 'mod_main'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone'
+source = 'src/baritone.rs'
+
+[[native.module]]
+id = 'mod_bridge'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_bridge'
+source = 'src/game/bridge.rs'
+
+[[native.module]]
+id = 'mod_screen'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_screen'
+source = 'src/ui/settings_screen.rs'
+
+[[native.module]]
+id = 'mod_settings_ui'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_settings_ui'
+source = 'src/game/settings_ui.rs'
+
+[[native.module]]
+id = 'mod_tab'
+file = 'crates/horizon-client/src/game.rs'
+name = 'baritone_tab'
+source = 'src/command/tab.rs'
+
+[[native.mixin]]
+id = 'chat'
+target = "horizon_client::game::chat::Game::handle_chat_input"
+kind = 'HEAD'
+helper = 'src/mixins/chat.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'message', ty = '&str', value = 'message' }]
+
+[[native.mixin]]
+id = 'page_draw'
+target = "horizon_client::game::options::Game::draw_options"
+kind = 'HEAD'
+helper = 'src/mixins/page_draw.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'batch', ty = '&mut horizon_client::hud::HudBatch', value = '&mut *batch' }]
+
+[[native.mixin]]
+id = 'page_mouse'
+target = "horizon_client::game::options::Game::options_mouse"
+kind = 'HEAD'
+helper = 'src/mixins/page_mouse.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'pressed', ty = 'bool', value = 'pressed' }, { name = 'right', ty = 'bool', value = 'right' }]
+
+[[native.mixin]]
+id = 'page_drag'
+target = "horizon_client::game::options::Game::options_drag"
+kind = 'HEAD'
+helper = 'src/mixins/page_drag.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }]
+
+[[native.mixin]]
+id = 'page_wheel'
+target = "horizon_client::game::options::Game::options_scroll"
+kind = 'HEAD'
+helper = 'src/mixins/page_wheel.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'amount', ty = 'f32', value = 'amount' }]
+
+[[native.mixin]]
+id = 'page_key'
+target = "horizon_client::game::options::Game::options_key"
+kind = 'HEAD'
+helper = 'src/mixins/page_key.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'key', ty = 'winit::keyboard::KeyCode', value = 'key' }, { name = 'text', ty = 'Option<&str>', value = 'text' }]
+
+[[native.mixin]]
+id = 'page_text'
+target = "horizon_client::game::control::Game::type_chars_into_screen"
+kind = 'HEAD'
+helper = 'src/mixins/page_text.rs'
+cancellable = true
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'text', ty = '&str', value = 'text' }]
+
+[[native.mixin]]
+id = 'keys_before'
+target = "horizon_client::game::Game::sync_player_body"
+kind = 'HEAD'
+helper = 'src/mixins/keys_before.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }]
+
+[[native.mixin]]
+id = 'keys_after'
+target = "horizon_client::game::fov::Game::tick_avatar"
+kind = 'HEAD'
+helper = 'src/mixins/keys_after.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }]
+
+[[native.mixin]]
+id = 'keys_tick'
+target = "horizon_client::game::Game::tick"
+kind = 'HEAD'
+helper = 'src/mixins/keys_tick.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }]
+
+[[native.mixin]]
+id = 'keys_remote'
+target = "horizon_client::game::remote::Game::tick_remote"
+kind = 'HEAD'
+helper = 'src/mixins/keys_remote.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }]
+
+[[native.mixin]]
+id = 'goal_beam'
+target = "horizon_client::game::beacon::Game::beacon_geometry"
+kind = 'HEAD'
+helper = 'src/mixins/goal_beam.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'camera', ty = 'glam::DVec3', value = 'camera' }, { name = 'alpha', ty = 'f64', value = 'alpha' }, { name = 'out', ty = '&mut Vec<horizon_client::mesher::Vertex>', value = '&mut *out' }]
+
+[[native.mixin]]
+id = 'set_back'
+target = "horizon_client::game::remote::Game::remote_teleport"
+kind = 'HEAD'
+helper = 'src/mixins/set_back.rs'
+
+[[native.mixin]]
+id = 'block_change'
+target = "horizon_client::game::remote::Game::set_block"
+kind = 'HEAD'
+helper = 'src/mixins/block_change.rs'
+bindings = [{ name = 'game', ty = "&mut crate::game::Game<'_>", value = '&mut *self' }, { name = 'pos', ty = '[i32; 3]', value = 'pos' }, { name = 'state', ty = 'i32', value = 'state' }]
+
+
+[[native.mixin]]
+id = "tick"
+target = "horizon_client::game::client_tick::Game::tick_client_lead"
+kind = "HEAD"
+helper = "src/mixins/tick.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "command"
+target = "horizon_client::game::native_hooks::base::Game::native_command"
+kind = "HEAD"
+helper = "src/mixins/command.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }, { name = "command", ty = "&str", value = "command" }, { name = "ran", ty = "&mut bool", value = "&mut *ran" }]
+
+[[native.mixin]]
+id = "toast_draw"
+target = "horizon_client::game::Game::prepare_frame_hud"
+kind = "RETURN"
+helper = "src/mixins/toast_draw.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }, { name = "batch", ty = "HudBatch", value = "$value" }]
+
+[[native.mixin]]
+id = "block_interact"
+target = "horizon_client::game::remote::interaction_prediction::Game::remote_use_item_on"
+kind = "HEAD"
+helper = "src/mixins/block_interact.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "click_mouse"
+target = "horizon_client::game::play_input::Game::play_mouse"
+kind = "HEAD"
+helper = "src/mixins/click_key.rs"
+cancellable = true
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }, { name = "button", ty = "winit::event::MouseButton", value = "button" }, { name = "pressed", ty = "bool", value = "pressed" }]
+
+[[native.mixin]]
+id = "click_escape"
+target = "horizon_client::game::play_input::Game::key_press_canceled"
+kind = "HEAD"
+helper = "src/mixins/click_escape.rs"
+cancellable = true
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }, { name = "key", ty = "winit::keyboard::KeyCode", value = "key" }, { name = "pressed", ty = "bool", value = "pressed" }]
+
+[[native.mixin]]
+id = "suggest"
+target = "horizon_client::game::chat::Game::ask_chat_suggestions"
+kind = "HEAD"
+helper = "src/mixins/suggest_hook.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "lines"
+target = "horizon_client::game::debug_keys::Game::debug_gizmos"
+kind = "RETURN"
+helper = "src/mixins/lines.rs"
+bindings = [{ name = "game", ty = "&crate::game::Game<'_>", value = "self" }, { name = "gizmos", ty = "Gizmos", value = "$value" }]
+
+[[native.module]]
+id = "mod_unload_stash"
+file = "crates/horizon-client/src/game.rs"
+name = "baritone_unload"
+source = "src/game/unload_stash.rs"
+
+[[native.mixin]]
+id = "unload"
+target = "horizon_client::game::remote_chunks::Game::client_chunk_unload"
+kind = "HEAD"
+helper = "src/mixins/unload.rs"
+bindings = [{ name = "game", ty = "&crate::game::Game<'_>", value = "&*self" }, { name = "x", ty = "i32", value = "x" }, { name = "z", ty = "i32", value = "z" }]
+
+[[native.mixin]]
+id = "render_path_setting"
+target = "horizon_client::game::native_hooks::base::Game::native_setting_changed"
+kind = "HEAD"
+helper = "src/mixins/render_path_setting.rs"
+bindings = [{ name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" }, { name = "mod_id", ty = "&str", value = "mod_id" }, { name = "key", ty = "&str", value = "key" }]

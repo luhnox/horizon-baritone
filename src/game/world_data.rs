@@ -6,6 +6,7 @@ use super::baritone_cached_world::{pack, CacheSettings, CachedChunk, CachedWorld
 use super::baritone_calculation_context::CalculationContext;
 use super::baritone_movement_helper as mh;
 use super::baritone_state_factory::StateFactory;
+use super::baritone_unload::ChunkSnapshot;
 use super::Game;
 use horizon_client::chunk::{Chunk, HEIGHT, MIN_Y};
 use horizon_core::position::BlockPos;
@@ -85,6 +86,11 @@ pub fn world_name(game: &Game<'_>) -> String {
     }
 }
 
+pub fn world_key(game: &Game<'_>) -> String {
+    let dimension = game.native_player().map_or("minecraft:overworld", |p| p.dimension);
+    format!("{}/{}", world_name(game), sanitize(dimension))
+}
+
 /// `WorldData`: the cached world of one world and dimension.
 pub struct WorldData {
     pub key: String,
@@ -115,6 +121,7 @@ struct LoadedChunk<'a> {
     cz: i32,
     /// The chunk as it was when the server dropped it, once it is gone from the world.
     snapshot: Option<Arc<Chunk>>,
+    foreign_world: bool,
 }
 
 impl LoadedChunk<'_> {
@@ -238,6 +245,10 @@ impl PackSource for LoadedChunk<'_> {
             }
             if x == 0 || x == 15 || z == 0 || z == 15 {
                 // `getFlow`, by the game's own function: at the border of the chunk only water that moves is water to a path.
+                if self.foreign_world {
+                    // A neighboring block in the new dimension cannot tell us the old water's flow.
+                    return PathingBlockType::Avoid;
+                }
                 let flow = FlowView { game: self.game, snapshot: self.snapshot.clone().map(|c| (self.cx, self.cz, c)) }.flow([self.cx * 16 + x, y, self.cz * 16 + z]);
                 return if flow.is_ok_and(|f| f.x != 0.0 || f.z != 0.0) { PathingBlockType::Water } else { PathingBlockType::Avoid };
             }
@@ -265,7 +276,7 @@ impl WorldProvider {
     pub fn follow(&mut self, game: &Game<'_>, settings: &super::baritone_settings::Settings) {
         let dimension = game.native_player().map_or("minecraft:overworld", |p| p.dimension);
         let world = world_name(game);
-        let key = format!("{world}/{}", sanitize(dimension));
+        let key = world_key(game);
         if self.current.as_ref().is_some_and(|c| c.key == key) {
             return;
         }
@@ -343,7 +354,7 @@ impl WorldProvider {
                 left.push((cx, cz));
                 continue;
             }
-            let source = LoadedChunk { game, calc, factory, cx, cz, snapshot: None };
+            let source = LoadedChunk { game, calc, factory, cx, cz, snapshot: None, foreign_world: false };
             done.push(pack(&source, now_ms));
         }
         (done, left)
@@ -351,7 +362,7 @@ impl WorldProvider {
 
     /// `onChunkEvent` before an unload: the chunks the server dropped, packed from what they were, for up to `budget_ms`. The
     /// ones that did not fit in the time are given back.
-    pub fn pack_unloaded(game: &Game<'_>, calc: &CalculationContext, factory: &StateFactory, unloaded: Vec<(i32, i32, Arc<Chunk>)>, budget_ms: u128) -> (Vec<CachedChunk>, Vec<(i32, i32, Arc<Chunk>)>) {
+    pub fn pack_unloaded(game: &Game<'_>, calc: &CalculationContext, factory: &StateFactory, unloaded: Vec<ChunkSnapshot>, budget_ms: u128, foreign_world: bool) -> (Vec<CachedChunk>, Vec<ChunkSnapshot>) {
         let start = Instant::now();
         let now_ms = super::baritone_command::now_ms() as i64;
         let mut done = Vec::new();
@@ -361,7 +372,7 @@ impl WorldProvider {
                 left.push((cx, cz, chunk));
                 continue;
             }
-            let source = LoadedChunk { game, calc, factory, cx, cz, snapshot: Some(chunk) };
+            let source = LoadedChunk { game, calc, factory, cx, cz, snapshot: Some(chunk), foreign_world };
             done.push(pack(&source, now_ms));
         }
         (done, left)

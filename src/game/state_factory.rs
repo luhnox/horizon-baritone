@@ -64,6 +64,7 @@ impl StateFactory {
             Fluid::Water => FluidKind::FlowingWater,
             Fluid::Lava if fluid_source => FluidKind::Lava,
             Fluid::Lava => FluidKind::FlowingLava,
+            Fluid::Modded => FluidKind::None,
         };
         let props: Vec<(Arc<str>, Arc<str>)> = self.registry.state(state).map(|s| s.properties.iter().map(|(k, v)| (Arc::from(k.as_str()), Arc::from(v.as_str()))).collect()).unwrap_or_default();
         BlockState {
@@ -79,7 +80,7 @@ impl StateFactory {
             full_collision: facts.full_collision,
             sturdy_top: (facts.sturdy_full >> 1) & 1 == 1,
             // isPathfindable(PathComputationType.LAND), from the game's own table of it.
-            pathfindable: self.res.mob_data().state(state).flags & horizon_client::mobs::data::LAND != 0,
+            pathfindable: self.res.mob_data().state(state).flags & 1 != 0,
         }
     }
 }
